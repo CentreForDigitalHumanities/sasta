@@ -20,6 +20,7 @@ from authentication.views import redirect_confirm
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.http import Http404
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from dj_rest_auth.registration.views import VerifyEmailView
@@ -31,6 +32,8 @@ from .proxy_frontend import proxy_frontend
 
 def trigger_error(request):
     '''For testing sentry'''
+    if not request.user.is_superuser:
+        raise Http404
     division_by_zero = 1 / 0
     return division_by_zero
 
