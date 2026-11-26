@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { Transcript } from '@models';
@@ -62,5 +63,32 @@ describe('UploadSafComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('shows why the server refused the upload', () => {
+        const reason = 'The method is not compatible. Annotate the transcript again.';
+        fixture.componentRef.setInput('display', true);
+
+        component.handleErrors(
+            new HttpErrorResponse({ status: 400, error: { detail: reason } }),
+        );
+        fixture.detectChanges();
+
+        const notification = document.querySelector('.notification.is-danger');
+        expect(notification.textContent).toContain(reason);
+        expect(component.parseErrors).toBeFalsy();
+    });
+
+    it('lists errors found in the SAF file', () => {
+        fixture.componentRef.setInput('display', true);
+
+        component.handleErrors(
+            new HttpErrorResponse({ status: 400, error: ['bad row 1', 'bad row 2'] }),
+        );
+        fixture.detectChanges();
+
+        const items = document.querySelectorAll('.notification.is-warning li');
+        expect(items.length).toBe(2);
+        expect(component.uploadRefusedReason).toBeFalsy();
     });
 });

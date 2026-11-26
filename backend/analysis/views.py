@@ -222,7 +222,16 @@ class TranscriptViewSet(viewsets.ModelViewSet):
             latest_run = AnalysisRun.objects.filter(transcript=obj).latest()
         except AnalysisRun.DoesNotExist:
             return Response(
-                'No previous annotations found for this transcript. Run regular annotating at least once before providing corrected input.',
+                {'detail': 'No previous annotations found for this transcript. Run regular annotating at least once before providing corrected input.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            sastadev_method = latest_run.method.to_sastadev()
+        except Exception as e:
+            logger.exception(e)
+            return Response(
+                {'detail': f'The method used for the existing annotations ({latest_run.method.name}) is not compatible with this version of SASTA. Annotate the transcript again and base your corrections on the new annotation file.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -231,7 +240,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
         new_run = create_analysis_run(obj, latest_run.method, file, is_manual=True)
 
         try:
-            read_saf(new_run.annotation_file.path, latest_run.method.to_sastadev())
+            read_saf(new_run.annotation_file.path, sastadev_method)
             # create the async task to analyse the new annotations and update the AnalysisRun
         except Exception as e:
             new_run.delete()

@@ -31,6 +31,15 @@
         </div>
     </form>
 
+    @if (uploadRefusedReason) {
+        <div class="notification is-danger">
+            <div class="content">
+                <p class="title is-4">Corrections cannot be uploaded</p>
+                <p>{{uploadRefusedReason}}</p>
+            </div>
+        </div>
+    }
+
     @if (parseErrors) {
         <div class="notification is-warning">
             <div class="content">

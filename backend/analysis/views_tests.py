@@ -1,5 +1,11 @@
 import pytest
-from analysis.models import Corpus, Transcript, UploadFile
+from analysis.models import (
+    AnalysisRun,
+    AssessmentMethod,
+    Corpus,
+    Transcript,
+    UploadFile,
+)
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
@@ -132,3 +138,29 @@ def test_superuser_can_upload_to_any_corpus(
         '/api/upload_files/', _upload_data(owner_corpus), format='multipart')
 
     assert response.status_code == 201
+
+
+def test_upload_annotations_with_incompatible_method(
+    client_for, owner, owner_corpus, tarsp_method, monkeypatch
+):
+    transcript = Transcript.objects.create(
+        name='mine', status=Transcript.PARSED, corpus=owner_corpus
+    )
+    AnalysisRun.objects.create(transcript=transcript, method=tarsp_method)
+
+    def unreadable_method(self, variant=None):
+        raise IndexError('list index out of range')
+
+    monkeypatch.setattr(AssessmentMethod, 'to_sastadev', unreadable_method)
+
+    response = client_for(owner).post(
+        f'/api/transcripts/{transcript.pk}/annotations/upload/',
+        {'content': SimpleUploadedFile('corrections.xlsx', b'irrelevant')},
+        format='multipart',
+    )
+
+    assert response.status_code == 400
+    detail = response.json()['detail']
+    assert tarsp_method.name in detail
+    assert 'Annotate the transcript again' in detail
+    assert transcript.analysisruns.count() == 1
