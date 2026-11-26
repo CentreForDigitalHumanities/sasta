@@ -15,6 +15,7 @@ import pandas as pd
 from analysis import models as sasta_models
 from django.core.files import File
 from django.core.files.base import ContentFile
+from django.db import transaction
 from docx import Document
 from sastadev.methods import Method
 from sastadev.readmethod import read_method
@@ -166,7 +167,11 @@ def read_TAM(method_model) -> None:
     category = method_model.category.name.lower()
     logger.info(f'TAM-Reader:\treading {os.path.basename(filepath)}')
     method = read_method(category, filepath)
-    create_queries(method, method_model)
+    if not method.queries:
+        raise ValueError(f'No queries found in {os.path.basename(filepath)}')
+    with transaction.atomic():
+        sasta_models.AssessmentQuery.objects.filter(method=method_model).delete()
+        create_queries(method, method_model)
     logger.info('TAM-Reader:\treading done')
 
 

@@ -33,7 +33,7 @@ from .models import (
     Transcript,
     UploadFile,
 )
-from .permissions import IsCorpusChildOwner, IsCorpusOwner
+from .permissions import IsAdminOrReadOnly, IsCorpusChildOwner, IsCorpusOwner
 from .serializers import (
     AssessmentMethodSerializer,
     CorpusDetailsSerializer,
@@ -448,11 +448,13 @@ class CorpusViewSet(viewsets.ModelViewSet):
 class AssessmentMethodViewSet(viewsets.ModelViewSet):
     queryset = AssessmentMethod.objects.all()
     serializer_class = AssessmentMethodSerializer
+    permission_classes = (IsAuthenticated, IsAdminOrReadOnly)
 
 
 class MethodCategoryViewSet(viewsets.ModelViewSet):
     queryset = MethodCategory.objects.all()
     serializer_class = MethodCategorySerializer
+    permission_classes = (IsAuthenticated, IsAdminOrReadOnly)
 
 
 class AnalysisTaskView(CeleryTaskView):
