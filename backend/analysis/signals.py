@@ -108,6 +108,9 @@ def _attempt_file_delete(field: Union[FieldFile, str]) -> None:
                 field.storage.delete(field.name)
             field.delete(save=False)
         elif isinstance(field, str):
+            if not is_within_directory(field, settings.MEDIA_ROOT):
+                logger.warning(f'Refusing to delete file outside MEDIA_ROOT: {field}')
+                return
             if os.path.exists(field):
                 os.remove(field)
     except FileNotFoundError:

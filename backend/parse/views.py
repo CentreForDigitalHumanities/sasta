@@ -1,4 +1,6 @@
+from analysis.models import Corpus
 from celery.result import AsyncResult
+from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.status import (HTTP_200_OK, HTTP_202_ACCEPTED,
                                    HTTP_400_BAD_REQUEST,
@@ -42,10 +44,21 @@ class ParseTaskView(CeleryTaskView):
 
     def post(self, request, *args, **kwargs):
         '''Starts a parse task and returns task id'''
-        corpus_id = request.data.get('corpus_id')
-        res = parse_corpus.delay(corpus_id)
+        try:
+            corpus_id = int(request.data.get('corpus_id'))
+        except (TypeError, ValueError):
+            return Response('Invalid corpus_id.', HTTP_400_BAD_REQUEST)
+
+        corpus = get_object_or_404(self._accessible_corpora(request.user), pk=corpus_id)
+        res = parse_corpus.delay(corpus.pk)
 
         return Response({
-            "transcript_id": corpus_id,
+            "transcript_id": corpus.pk,
             "task_id": res.id},
             HTTP_202_ACCEPTED)
+
+    @staticmethod
+    def _accessible_corpora(user):
+        if user.is_superuser:
+            return Corpus.objects.all()
+        return Corpus.objects.filter(user=user)

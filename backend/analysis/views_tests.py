@@ -10,41 +10,6 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 
-@pytest.fixture
-def owner(db, django_user_model):
-    return django_user_model.objects.create_user(
-        username='owner', password='owner-password')
-
-
-@pytest.fixture
-def other_user(db, django_user_model):
-    return django_user_model.objects.create_user(
-        username='other', password='other-password')
-
-
-@pytest.fixture
-def owner_corpus(db, owner, tarsp_category):
-    return Corpus.objects.create(
-        user=owner, name='owner_corpus', status='created',
-        method_category=tarsp_category)
-
-
-@pytest.fixture
-def other_corpus(db, other_user, tarsp_category):
-    return Corpus.objects.create(
-        user=other_user, name='other_corpus', status='created',
-        method_category=tarsp_category)
-
-
-@pytest.fixture
-def client_for(db):
-    def _client(user):
-        client = APIClient()
-        client.force_authenticate(user=user)
-        return client
-    return _client
-
-
 def _upload_data(corpus):
     return {
         'name': 'test.cha',
