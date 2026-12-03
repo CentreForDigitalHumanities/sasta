@@ -8,7 +8,7 @@ from django.http import HttpResponse
 from openpyxl import load_workbook
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ParseError
+from rest_framework.exceptions import NotFound, ParseError, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -67,6 +67,15 @@ def _cha_response(filename, content):
     return response
 
 
+def _requested_method(request) -> AssessmentMethod:
+    try:
+        return AssessmentMethod.objects.get(pk=int(request.data.get('method')))
+    except (TypeError, ValueError):
+        raise ValidationError('Invalid method.')
+    except AssessmentMethod.DoesNotExist:
+        raise NotFound('Method not found.')
+
+
 def _apply_stap_workaround(form, method):
     """Workaround for openpyxl corrupting STAP forms when copying existing xlsx files."""
     if method.category.name == 'STAP':
@@ -104,8 +113,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['POST'], name='Score transcript')
     def query(self, request, *args, **kwargs):
         transcript = self.get_object()
-        method_id = request.data.get('method')
-        method = AssessmentMethod.objects.get(pk=method_id)
+        method = _requested_method(request)
 
         allresults = annotate_transcript(transcript, method)
         spreadsheet = querycounts_to_xlsx(allresults, method)
@@ -116,8 +124,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
     def annotate(self, request, *args, **kwargs):
         # Retrieve objects
         transcript = self.get_object()
-        method_id = request.data.get('method')
-        method = AssessmentMethod.objects.get(pk=method_id)
+        method = _requested_method(request)
 
         # Perform the actual querying
         allresults = annotate_transcript(transcript, method)
@@ -149,8 +156,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
         # Retrieve objects
         transcript = self.get_object()
         transcript_id = transcript.pk
-        method_id = request.data.get('method')
-        method = AssessmentMethod.objects.get(pk=method_id)
+        method = _requested_method(request)
 
         latest_run = transcript.latest_run
         if (
@@ -169,7 +175,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
 
         # create the async task
         task = analyse_transcript_task.s(
-            transcript_id, method_id, run.pk, existing_annotations
+            transcript_id, method.pk, run.pk, existing_annotations
         ).delay()
         run.task_id = task.id
         run.save(update_fields=['task_id'])
@@ -226,7 +232,10 @@ class TranscriptViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        file = request.FILES['content'].file
+        uploaded_file = request.FILES.get('content')
+        if uploaded_file is None:
+            return Response('No file provided.', status.HTTP_400_BAD_REQUEST)
+        file = uploaded_file.file
 
         new_run = create_analysis_run(obj, latest_run.method, file, is_manual=True)
 
@@ -244,8 +253,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
     def generateform(self, request, *args, **kwargs):
         # Retrieve objects
         transcript = self.get_object()
-        method_id = request.data.get('method')
-        method = AssessmentMethod.objects.get(pk=method_id)
+        method = _requested_method(request)
 
         # Find the form function for this method
         form_func = method.category.get_form_function()
@@ -304,7 +312,13 @@ class TranscriptViewSet(viewsets.ModelViewSet):
     def get_results(self, request, *args, **kwargs):
         """Use existing AnalysisRun to get results for a transcript and method, without re-running sastacore"""
         transcript = self.get_object()
-        run = AnalysisRun.objects.filter(transcript=transcript).latest()
+        try:
+            run = AnalysisRun.objects.filter(transcript=transcript).latest()
+        except AnalysisRun.DoesNotExist:
+            return Response(
+                'No analysis results are available yet.',
+                status=status.HTTP_404_NOT_FOUND,
+            )
         method = run.method
 
         output_format = request.data.get('format', 'xlsx')
@@ -435,11 +449,10 @@ class CorpusViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['POST'], name='setdefaultmethod')
     def defaultmethod(self, request, *args, **kwargs):
         corpus = self.get_object()
-        method_id = request.data.get('method')
-        if method_id == 'null':
+        if request.data.get('method') == 'null':
             method = None
         else:
-            method = AssessmentMethod.objects.get(pk=method_id)
+            method = _requested_method(request)
         corpus.default_method = method
         corpus.save()
         return Response('Succes')
