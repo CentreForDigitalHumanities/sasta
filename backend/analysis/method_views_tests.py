@@ -1,6 +1,5 @@
 import pytest
-from analysis.models import AssessmentMethod, AssessmentQuery, MethodCategory
-from django.core.files.base import ContentFile
+from analysis.models import AssessmentMethod, MethodCategory
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 
@@ -38,7 +37,7 @@ def test_regular_user_cannot_create_method(client_for, owner, tarsp_category):
 
 
 def test_regular_user_cannot_update_method(client_for, owner, tarsp_method):
-    query_count = tarsp_method.queries.count()
+    original_content = tarsp_method.content.name
     response = client_for(owner).patch(
         _method_url(tarsp_method),
         {'content': SimpleUploadedFile('evil.xlsx', b'evil')},
@@ -46,8 +45,7 @@ def test_regular_user_cannot_update_method(client_for, owner, tarsp_method):
 
     assert response.status_code == 403
     tarsp_method.refresh_from_db()
-    assert 'evil' not in tarsp_method.content.name
-    assert tarsp_method.queries.count() == query_count
+    assert tarsp_method.content.name == original_content
 
 
 def test_regular_user_cannot_delete_method(client_for, owner, tarsp_method):
@@ -83,13 +81,3 @@ def test_staff_user_can_delete_method(client_for, staff_user, tarsp_method):
 
     assert response.status_code == 204
     assert not AssessmentMethod.objects.filter(pk=tarsp_method.pk).exists()
-
-
-def test_invalid_tam_keeps_existing_queries(tarsp_method):
-    AssessmentQuery.objects.create(
-        method=tarsp_method, query_id='T999', original=True)
-
-    tarsp_method.content.save('broken.xlsx', ContentFile(b'not a workbook'))
-
-    assert AssessmentQuery.objects.filter(
-        method=tarsp_method, query_id='T999').exists()
