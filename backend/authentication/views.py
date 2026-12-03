@@ -4,6 +4,8 @@ from django.http import HttpResponseRedirect, JsonResponse
 
 def info_from_confirm_key(request, key):
     info = EmailConfirmationHMAC.from_key(key)
+    if info is None:
+        return JsonResponse({'detail': 'Invalid confirmation key.'}, status=404)
     return JsonResponse({'username': info.email_address.user.username,
                          'email': info.email_address.email})
 
