@@ -39,7 +39,7 @@
         "@fortawesome/free-solid-svg-icons": "~7.3.1",
         "@primeuix/themes": "~2.0.3",
         "bulma": "~1.0.4",
-        "fast-xml-parser": "~5.12.0",
+        "fast-xml-parser": "~5.12.1",
         "file-saver": "~2.0.0",
         "jquery": "~3.7.0",
         "lassy-xpath": "~0.15.0",
