@@ -15,11 +15,17 @@ import pandas as pd
 from analysis import models as sasta_models
 from django.core.files import File
 from django.core.files.base import ContentFile
+from django.db import transaction
 from docx import Document
 from sastadev.methods import Method
 from sastadev.readmethod import read_method
 
 logger = logging.getLogger('sasta')
+
+
+def is_within_directory(path, directory) -> bool:
+    real_directory = os.path.realpath(directory)
+    return os.path.commonpath([os.path.realpath(path), real_directory]) == real_directory
 
 
 def extract(file):
@@ -33,9 +39,12 @@ def extract(file):
         # extract zipped files
         if filename.lower().endswith(".zip"):
             with ZipFile(file.content) as zipfile:
-                for zip_name in zipfile.namelist():
-                    zipfile.extract(zip_name, path=target_dir)
-                    extracted_path = os.path.join(target_dir, zip_name)
+                for member in zipfile.infolist():
+                    if member.is_dir():
+                        continue
+                    extracted_path = zipfile.extract(member, path=target_dir)
+                    if not is_within_directory(extracted_path, target_dir):
+                        raise ValueError(f'Refusing to extract {member.filename!r}')
                     created_transcripts.append(
                         create_transcript(file, extracted_path))
         # copy all others
@@ -166,7 +175,11 @@ def read_TAM(method_model) -> None:
     category = method_model.category.name.lower()
     logger.info(f'TAM-Reader:\treading {os.path.basename(filepath)}')
     method = read_method(category, filepath)
-    create_queries(method, method_model)
+    if not method.queries:
+        raise ValueError(f'No queries found in {os.path.basename(filepath)}')
+    with transaction.atomic():
+        sasta_models.AssessmentQuery.objects.filter(method=method_model).delete()
+        create_queries(method, method_model)
     logger.info('TAM-Reader:\treading done')
 
 
