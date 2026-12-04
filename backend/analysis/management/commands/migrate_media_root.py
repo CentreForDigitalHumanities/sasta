@@ -16,7 +16,7 @@ TARGETS: Tuple[Tuple[Type[Model], Sequence[str], Sequence[str]], ...] = (
     (Transcript, ('content', 'parsed_content', 'corrected_content'), ('extracted_filename',)),
     (UploadFile, ('content',), ()),
     (AssessmentMethod, ('content',), ()),
-    (AnalysisRun, ('query_file', 'annotation_file', 'form_file', 'annotated_chat_file'), ()),
+    (AnalysisRun, ('query_file', 'annotation_file', 'form_file', 'annotated_chat_file', 'report_file'), ()),
     (CompoundFile, ('content',), ()),
 )
 

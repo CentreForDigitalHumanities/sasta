@@ -38,6 +38,7 @@ class AnalysisRunSerializer(serializers.ModelSerializer):
     xlsx_results_available = serializers.BooleanField()
     cha_results_available = serializers.BooleanField()
     form_results_available = serializers.BooleanField()
+    report_results_available = serializers.BooleanField()
 
     class Meta:
         model = AnalysisRun
@@ -52,6 +53,7 @@ class AnalysisRunSerializer(serializers.ModelSerializer):
             'xlsx_results_available',
             'cha_results_available',
             'form_results_available',
+            'report_results_available',
         )
 
 

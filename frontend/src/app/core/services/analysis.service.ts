@@ -4,7 +4,7 @@ import { TaskResult } from '@shared/models';
 import { Observable, timer } from 'rxjs';
 import { filter, switchMap, take } from 'rxjs/operators';
 
-export type AnnotationOutputFormat = 'xlsx' | 'cha' | 'form';
+export type AnnotationOutputFormat = 'xlsx' | 'cha' | 'form' | 'report';
 
 @Injectable({
     providedIn: 'root',
@@ -83,7 +83,7 @@ export class AnalysisService {
 
     getResults(
         transcriptID: number,
-        format: 'xlsx' | 'cha' | 'form',
+        format: AnnotationOutputFormat,
     ): Observable<HttpResponse<Blob>> {
         const formData: FormData = new FormData();
         formData.append('format', format);

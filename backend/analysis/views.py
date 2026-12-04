@@ -61,7 +61,7 @@ def _xlsx_response(filename, content=None, workbook=None):
     return response
 
 
-def _cha_response(filename, content):
+def _text_response(filename, content):
     response = HttpResponse(content, content_type='text/plain')
     response['Content-Disposition'] = f'attachment; filename={filename}'
     return response
@@ -144,7 +144,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
             enriched_chat = enrich_chat(transcript, allresults, method)
             chat_buffer = StringIO()
             ChatWriter(enriched_chat).write(chat_buffer)
-            return _cha_response('annotated.cha', chat_buffer.getvalue())
+            return _text_response('annotated.cha', chat_buffer.getvalue())
 
         return Response(
             f'Unsupported format: {output_format}',
@@ -348,7 +348,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             filename = f'{transcript.name}_{method.category.name}_annotated.cha'
-            return _cha_response(filename, run.annotated_chat_file)
+            return _text_response(filename, run.annotated_chat_file)
 
         if output_format == 'form':
             if not run.form_file:
@@ -358,6 +358,15 @@ class TranscriptViewSet(viewsets.ModelViewSet):
                 )
             filename = f'{transcript.name}_{method.category.name}_form.xlsx'
             return _xlsx_response(filename, content=run.form_file)
+
+        if output_format == 'report':
+            if not run.report_file:
+                return Response(
+                    'Analysis results are not available yet for format: report.',
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            filename = f'{transcript.name}_{method.category.name}_toelichting.txt'
+            return _text_response(filename, run.report_file)
 
         return Response(
             f'Unsupported format: {output_format}',

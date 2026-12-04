@@ -6,6 +6,7 @@ from sastadev.conf import settings as sdsettings
 from sastadev.sentence_parser import parse
 
 sdsettings.PARSE_FUNC = parse
+sdsettings.WRITE_OUTPUT_FILES = False
 
 # Application settings
 INSTALLED_APPS = [

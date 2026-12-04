@@ -4,6 +4,7 @@ import logging
 import os
 from io import BytesIO
 from shutil import copyfile
+from typing import Optional
 from zipfile import ZipFile
 
 import docx.document
@@ -16,11 +17,22 @@ from django.core.files import File
 from django.core.files.base import ContentFile
 from django.db import transaction
 from docx import Document
+from sastadev.allresults import AllResults
+from sastadev.methods import Method
 from sastadev.readmethod import read_method
 
 from analysis import models as sasta_models
 
 logger = logging.getLogger('sasta')
+
+REPORT_FUNCTION = 'mk_toelichting'
+
+
+def get_report(allresults: AllResults, method: Method) -> Optional[str]:
+    report_qids = [qid for qid, query in method.queries.items()
+                   if query.query == REPORT_FUNCTION]
+    reports = [allresults.postresults.get(qid) for qid in report_qids]
+    return next((report for report in reports if isinstance(report, str)), None)
 
 
 def is_within_directory(path, directory) -> bool:

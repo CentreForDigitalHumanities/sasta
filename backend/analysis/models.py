@@ -305,6 +305,9 @@ class AnalysisRun(models.Model):
     annotated_chat_file = models.FileField(
         upload_to=upload_path, max_length=500, blank=True, null=True
     )
+    report_file = models.FileField(
+        upload_to=upload_path, max_length=500, blank=True, null=True
+    )
 
     allresults = models.JSONField(blank=True, null=True)
     is_manual_correction = models.BooleanField(
@@ -340,3 +343,7 @@ class AnalysisRun(models.Model):
     @property
     def form_results_available(self):
         return bool(self.form_file) and self.task_success()
+
+    @property
+    def report_results_available(self):
+        return bool(self.report_file) and self.task_success()

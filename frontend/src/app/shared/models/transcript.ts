@@ -11,6 +11,7 @@ export interface AnalysisRun {
     xlsx_results_available: boolean;
     cha_results_available: boolean;
     form_results_available: boolean;
+    report_results_available: boolean;
 }
 
 export interface Utterance {
