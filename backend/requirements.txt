@@ -216,7 +216,7 @@ requests==2.33.1
     #   spacy
 rich==15.0.0
     # via typer
-sastadev==0.4.4
+sastadev==0.5.0
     # via sasta-backend (pyproject.toml)
 sentry-sdk[django]==2.58.0
     # via sasta-backend (pyproject.toml)
