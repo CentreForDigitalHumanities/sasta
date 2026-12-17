@@ -18,7 +18,7 @@ from .models import (
     Transcript,
     UploadFile,
 )
-from .utils import extract, validate_TAM
+from .utils import extract, is_within_directory, validate_TAM
 
 logger = logging.getLogger('sasta')
 
