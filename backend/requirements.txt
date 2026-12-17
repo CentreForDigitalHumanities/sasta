@@ -81,7 +81,7 @@ cymem==2.0.13
     #   thinc
 dj-rest-auth[with-social]==7.2.0
     # via sasta-backend (pyproject.toml)
-django==5.2.19
+django==5.2.20
     # via
     #   dj-rest-auth
     #   django-allauth
