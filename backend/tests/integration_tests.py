@@ -7,6 +7,7 @@ from analysis.query.query_transcript import run_sastacore
 from parse.parse_utils import correct_treebank, initial_parse, save_corrected_treebank
 
 
+@pytest.mark.alpino
 def test_analysis(db, all_transcripts):
     """Make sure all of the test files can be analysed"""
 
