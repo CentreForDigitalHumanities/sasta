@@ -245,6 +245,11 @@ export class TranscriptComponent implements OnInit, OnDestroy {
                 mime: XLSX_MIME,
                 successMsg: 'Generated form',
             },
+            report: {
+                filename: `${this.transcript.name}_${this.currentTam.category.name}_toelichting.txt`,
+                mime: TXT_MIME,
+                successMsg: 'Downloaded report',
+            },
         };
         const config = configMap[format];
         if (!config) return;

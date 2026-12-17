@@ -1,9 +1,10 @@
 import datetime
 import errno
-from io import BytesIO
 import logging
 import os
+from io import BytesIO
 from shutil import copyfile
+from typing import Optional
 from zipfile import ZipFile
 
 import docx.document
@@ -12,15 +13,26 @@ import docx.oxml.text.paragraph
 import docx.table
 import docx.text.paragraph
 import pandas as pd
-from analysis import models as sasta_models
 from django.core.files import File
 from django.core.files.base import ContentFile
 from django.db import transaction
 from docx import Document
+from sastadev.allresults import AllResults
 from sastadev.methods import Method
 from sastadev.readmethod import read_method
 
+from analysis import models as sasta_models
+
 logger = logging.getLogger('sasta')
+
+REPORT_FUNCTION = 'mk_toelichting'
+
+
+def get_report(allresults: AllResults, method: Method) -> Optional[str]:
+    report_qids = [qid for qid, query in method.queries.items()
+                   if query.query == REPORT_FUNCTION]
+    reports = [allresults.postresults.get(qid) for qid in report_qids]
+    return next((report for report in reports if isinstance(report, str)), None)
 
 
 def is_within_directory(path, directory) -> bool:
@@ -169,26 +181,13 @@ def docx_to_txt(filepath, delete_docx=True):
         logger.exception(error)
 
 
-def read_TAM(method_model) -> None:
-    ''' Read the method and create queries for a Method model'''
+def validate_TAM(method_model) -> None:
+    """Read the method, used to sniff out errors"""
     filepath = method_model.content.path
     category = method_model.category.name.lower()
     logger.info(f'TAM-Reader:\treading {os.path.basename(filepath)}')
-    method = read_method(category, filepath)
-    if not method.queries:
-        raise ValueError(f'No queries found in {os.path.basename(filepath)}')
-    with transaction.atomic():
-        sasta_models.AssessmentQuery.objects.filter(method=method_model).delete()
-        create_queries(method, method_model)
+    read_method(category, filepath)
     logger.info('TAM-Reader:\treading done')
-
-
-def create_queries(method: Method, model: sasta_models.AssessmentMethod):
-    cnt = 0
-    for q in method.queries.values():
-        sasta_models.AssessmentQuery.objects.create_from_sastadev(q, model)
-        cnt += 1
-    logger.info(f'Created {cnt} queries for method {model.name}')
 
 
 def compare_methods(old_method_path, new_method_path: str):

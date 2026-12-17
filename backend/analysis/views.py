@@ -61,7 +61,7 @@ def _xlsx_response(filename, content=None, workbook=None):
     return response
 
 
-def _cha_response(filename, content):
+def _text_response(filename, content):
     response = HttpResponse(content, content_type='text/plain')
     response['Content-Disposition'] = f'attachment; filename={filename}'
     return response
@@ -144,7 +144,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
             enriched_chat = enrich_chat(transcript, allresults, method)
             chat_buffer = StringIO()
             ChatWriter(enriched_chat).write(chat_buffer)
-            return _cha_response('annotated.cha', chat_buffer.getvalue())
+            return _text_response('annotated.cha', chat_buffer.getvalue())
 
         return Response(
             f'Unsupported format: {output_format}',
@@ -228,7 +228,16 @@ class TranscriptViewSet(viewsets.ModelViewSet):
             latest_run = AnalysisRun.objects.filter(transcript=obj).latest()
         except AnalysisRun.DoesNotExist:
             return Response(
-                'No previous annotations found for this transcript. Run regular annotating at least once before providing corrected input.',
+                {'detail': 'No previous annotations found for this transcript. Run regular annotating at least once before providing corrected input.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            sastadev_method = latest_run.method.to_sastadev()
+        except Exception as e:
+            logger.exception(e)
+            return Response(
+                {'detail': f'The method used for the existing annotations ({latest_run.method.name}) is not compatible with this version of SASTA. Annotate the transcript again and base your corrections on the new annotation file.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -240,7 +249,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
         new_run = create_analysis_run(obj, latest_run.method, file, is_manual=True)
 
         try:
-            read_saf(new_run.annotation_file.path, latest_run.method.to_sastadev())
+            read_saf(new_run.annotation_file.path, sastadev_method)
             # create the async task to analyse the new annotations and update the AnalysisRun
         except Exception as e:
             new_run.delete()
@@ -339,7 +348,7 @@ class TranscriptViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             filename = f'{transcript.name}_{method.category.name}_annotated.cha'
-            return _cha_response(filename, run.annotated_chat_file)
+            return _text_response(filename, run.annotated_chat_file)
 
         if output_format == 'form':
             if not run.form_file:
@@ -349,6 +358,15 @@ class TranscriptViewSet(viewsets.ModelViewSet):
                 )
             filename = f'{transcript.name}_{method.category.name}_form.xlsx'
             return _xlsx_response(filename, content=run.form_file)
+
+        if output_format == 'report':
+            if not run.report_file:
+                return Response(
+                    'Analysis results are not available yet for format: report.',
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            filename = f'{transcript.name}_{method.category.name}_toelichting.txt'
+            return _text_response(filename, run.report_file)
 
         return Response(
             f'Unsupported format: {output_format}',

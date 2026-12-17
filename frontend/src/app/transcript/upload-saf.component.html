@@ -31,13 +31,22 @@
         </div>
     </form>
 
+    @if (uploadRefusedReason) {
+        <div class="notification is-danger">
+            <div class="content">
+                <p class="title is-4">Corrections cannot be uploaded</p>
+                <p>{{uploadRefusedReason}}</p>
+            </div>
+        </div>
+    }
+
     @if (parseErrors) {
         <div class="notification is-warning">
             <div class="content">
                 <p class="title is-4">Errors reading SAF file</p>
                 <p class="subtitle is-6">Please resolve these and try again.</p>
                 <ul>
-                    @for (error of parseErrors; track error) {
+                    @for (error of parseErrors; track $index) {
                         <li>{{error}}</li>
                     }
                 </ul>

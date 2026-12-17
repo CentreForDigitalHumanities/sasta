@@ -3,10 +3,11 @@ from typing import Optional
 
 from celery import shared_task
 from django.core.files import File
+from django.core.files.base import ContentFile
 
 from analysis.models import AnalysisRun, AssessmentMethod, Transcript
 from analysis.query.run import annotate_transcript
-from analysis.utils import update_analysis_run
+from analysis.utils import get_report, update_analysis_run
 from annotations.writers.saf_xlsx import SAFWriter
 from convert.chat_writer import ChatWriter
 
@@ -56,6 +57,14 @@ def analyse_transcript_task(
         content, name=f'{transcript.name}_{method.category.name}_form.xlsx'
     )
     run.form_file.save(form_file.name, form_file, save=True)
+
+    report = get_report(allresults, method.to_sastadev())
+    if report:
+        run.report_file.save(
+            f'{transcript.name}_{method.category.name}_toelichting.txt',
+            ContentFile(report.encode('utf-8')),
+            save=True,
+        )
 
     # Save annotated chat file
     from annotations.writers.saf_chat import enrich_chat

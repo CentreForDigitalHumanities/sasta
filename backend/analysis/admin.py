@@ -3,8 +3,17 @@ from __future__ import unicode_literals
 
 from django.contrib import admin
 
-from .models import (AnalysisRun, AssessmentMethod, AssessmentQuery, Compound, CompoundFile,
-                     Corpus, MethodCategory, Transcript, UploadFile, Utterance)
+from .models import (
+    AnalysisRun,
+    AssessmentMethod,
+    Compound,
+    CompoundFile,
+    Corpus,
+    MethodCategory,
+    Transcript,
+    UploadFile,
+    Utterance,
+)
 
 
 class TranscriptInline(admin.TabularInline):
@@ -30,7 +39,7 @@ class UtteranceInline(admin.TabularInline):
 
 @admin.register(Transcript)
 class TranscriptAdmin(admin.ModelAdmin):
-    inlines = (UtteranceInline, )
+    inlines = (UtteranceInline,)
     list_display = ('__str__', 'corpus', 'status', 'has_corrections')
     list_filter = ('status', 'corpus')
     model = Transcript
@@ -48,17 +57,7 @@ class UploadFileAdmin(admin.ModelAdmin):
 class AssessmentMethodAdmin(admin.ModelAdmin):
     model = AssessmentMethod
     readonly_fields = ('date_added',)
-    list_display = ('category', 'name', 'queries')
-
-    def queries(self, obj):
-        if obj.queries:
-            return len(obj.queries.all())
-        return 0
-
-
-@admin.register(AssessmentQuery)
-class AssessmentQueryAdmin(admin.ModelAdmin):
-    model = AssessmentQuery
+    list_display = ('category', 'name')
 
 
 @admin.register(CompoundFile)

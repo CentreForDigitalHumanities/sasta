@@ -9,9 +9,16 @@ from django.db.models.fields.files import FieldFile
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .models import (AnalysisRun, AssessmentMethod, Compound,
-                     CompoundFile, Corpus, Transcript, UploadFile)
-from .utils import extract, is_within_directory, read_TAM
+from .models import (
+    AnalysisRun,
+    AssessmentMethod,
+    Compound,
+    CompoundFile,
+    Corpus,
+    Transcript,
+    UploadFile,
+)
+from .utils import extract, is_within_directory, validate_TAM
 
 logger = logging.getLogger('sasta')
 
@@ -64,7 +71,7 @@ def file_delete(sender, instance, **kwargs):
 @receiver(post_save, sender=AssessmentMethod)
 def read_method_file(sender, instance, created, **kwargs):
     try:
-        read_TAM(instance)
+        validate_TAM(instance)
     except Exception as error:
         logger.exception(error)
         print(f'error in read_tam_file:\t{error}')
@@ -77,6 +84,7 @@ def delete_annotation_files(sender, instance, **kwargs):
         instance.query_file.delete(False)
         instance.form_file.delete(False)
         instance.annotated_chat_file.delete(False)
+        instance.report_file.delete(False)
     except FileNotFoundError:
         pass
 

@@ -30,6 +30,7 @@ export class UploadSafComponent implements OnDestroy {
     faUpload = faUpload;
 
     parseErrors: string[];
+    uploadRefusedReason: string;
 
     constructor(
         private messageService: MessageService,
@@ -41,7 +42,7 @@ export class UploadSafComponent implements OnDestroy {
     }
 
     onClose(): void {
-        this.parseErrors = null;
+        this.clearErrors();
         this.displayChange.emit(false);
     }
 
@@ -50,13 +51,13 @@ export class UploadSafComponent implements OnDestroy {
     }
 
     onFileChange(fileInput: HTMLInputElement): void {
-        this.parseErrors = null;
+        this.clearErrors();
         this.content = fileInput.files[0];
         this.fileName = this.content.name;
     }
 
     upload(): void {
-        this.parseErrors = null;
+        this.clearErrors();
         this.uploading = true;
         this.annotationsService
             .upload(this.fileName, this.content, this.transcript)
@@ -76,10 +77,17 @@ export class UploadSafComponent implements OnDestroy {
 
     handleErrors(httpError: HttpErrorResponse): void {
         this.uploading = false;
-        if (Array.isArray(httpError.error)) {
+        if (httpError.error?.detail) {
+            this.uploadRefusedReason = httpError.error.detail;
+        } else if (Array.isArray(httpError.error)) {
             this.parseErrors = httpError.error;
         } else {
             this.parseErrors = [httpError.error];
         }
+    }
+
+    private clearErrors(): void {
+        this.parseErrors = null;
+        this.uploadRefusedReason = null;
     }
 }

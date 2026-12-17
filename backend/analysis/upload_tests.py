@@ -1,4 +1,5 @@
 import io
+import os
 import zipfile
 
 import pytest
@@ -74,6 +75,17 @@ def test_transcript_delete_ignores_stored_outside_path(
     transcript.delete()
 
     assert outside_file.exists()
+
+
+def test_transcript_delete_removes_extracted_file(owner_corpus, media_root):
+    _upload_zip(owner_corpus, {'sample.cha': ZIP_CONTENT})
+    transcript = Transcript.objects.get(corpus=owner_corpus)
+    extracted_file = transcript.extracted_filename
+    assert os.path.exists(extracted_file)
+
+    transcript.delete()
+
+    assert not os.path.exists(extracted_file)
 
 
 def test_zip_with_directories_creates_transcripts(owner_corpus, media_root):

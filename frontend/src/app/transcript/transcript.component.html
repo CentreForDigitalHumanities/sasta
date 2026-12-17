@@ -122,6 +122,17 @@
                                     Generate form
                                 </button>
                             </div>
+                            @if (transcript.latest_run?.report_results_available) {
+                                <div class="divider is-vertical">and</div>
+                                <div class="control">
+                                    <button class="button is-primary" (click)="getResults('report')" [ngClass]="{
+                                            'is-loading':
+                                                (analysisInProgress$ | async) === true,
+                                        }">
+                                        Download report
+                                    </button>
+                                </div>
+                            }
                         </div>
                     </form>
                 }
