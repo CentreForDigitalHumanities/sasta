@@ -53,18 +53,17 @@ def fill_name(string):
 
 
 def correct_punctuation(string):
-    '''
-    replace ellipses
-    pattern: matches all '...' and '…' except when preceded by '+'
-    or surrounded by '(' and ')'
-    '''
-    pattern = r'(?<!\+)(…|\.{3})(?!\))|(?<!\()(?<!\+)(…|\.{3})'
-    match = re.search(pattern, string)
-    if match:
+    '''Normalize one punctuation mark and record its position in the text.'''
+    for match in re.finditer(r'…|\.{3}', string):
         index = match.start()
-        old = match.group(0)
-        new = '+...'
-        newstring = re.sub(pattern, new, string, count=1)
+        old = match.group()
+        previous = string[index - 1] if index else ''
+        # Word can replace the dots in both CHAT markers +... and (...).
+        pause = previous == '(' and string.startswith(')', match.end())
+        new = '...' if previous == '+' or pause else '+...'
+        if old == new:
+            continue
+        newstring = string[:index] + new + string[match.end():]
         comment = '{}|{}|{}'.format(index, old, new)
         return newstring, comment
 

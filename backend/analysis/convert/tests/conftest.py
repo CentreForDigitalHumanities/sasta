@@ -41,6 +41,10 @@ def replace_punc():
          'Dit (.) is (..) een (...) voorbeeldzin.', None),
         ('Dit is een voorbeeldzin...', 'Dit is een voorbeeldzin+...', '23|...|+...'),
         ('Dit is een voorbeeldzin…', 'Dit is een voorbeeldzin+...', '23|…|+...'),
+        ('Ik+…', 'Ik+...', '3|…|...'),
+        ('Ik (…) ga', 'Ik (...) ga', '4|…|...'),
+        ('Ik (...) ga+...', 'Ik (...) ga+...', None),
+        ('…', '+...', '0|…|+...'),
         ('Bla bla # bla', 'Bla bla (.) bla', '8|#|(.)'),
         ('ik noem som(s) Tony Too', 'ik noem som(s) Tony Too', None)
     ]
@@ -110,6 +114,11 @@ def example_utterances():
             'text': 'Dit... is een... voorbeeldzin.',
             'exp_text': 'Dit+... is een+... voorbeeldzin.',
             'exp_tiers': {'xpct': '3|...|+..., 14|...|+...'},
+        },
+        {
+            'text': 'Ik (…) ga+… en…',
+            'exp_text': 'Ik (...) ga+... en+...',
+            'exp_tiers': {'xpct': '4|…|..., 12|…|..., 18|…|+...'},
         },
         {
             'text': 'Ik heet # NAAM.',
